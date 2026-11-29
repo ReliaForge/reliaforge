@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, Copy, Moon, Sun } from "lucide-react"
 import { useEffect, useState } from "react"
+import { BrandMark } from "./components/BrandMark"
 import { DeconstructedWidgets } from "./components/DeconstructedWidgets"
 import { DeployStage } from "./components/DeployStage"
 import { HeroMeshCanvas } from "./components/HeroMeshCanvas"
@@ -113,13 +114,7 @@ export function App() {
             href="#"
             className="inline-flex items-center gap-2.5 text-[17px] font-bold tracking-[-0.025em] text-ink"
           >
-            <img
-              src="/mark.png"
-              alt=""
-              width={26}
-              height={26}
-              className="h-[26px] w-[26px] object-contain brightness-0 dark:invert"
-            />
+            <BrandMark className="h-[26px] w-[26px] shrink-0 text-[#0f172a] dark:text-[#f1f5f9]" />
             <span>ReliaForge</span>
           </a>
 
@@ -413,6 +408,13 @@ export function App() {
       <footer className="border-t border-hairline py-10">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-5 text-[13px] text-subtle sm:flex-row sm:items-center sm:px-8">
           <div className="flex flex-wrap items-center gap-6">
+            <a
+              href="#"
+              className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-ink"
+            >
+              <BrandMark className="h-5 w-5 shrink-0 text-[#0f172a] dark:text-[#f1f5f9]" />
+              <span>ReliaForge</span>
+            </a>
             <a
               href={t.nav.docsUrl}
               className="text-muted transition-colors duration-200 ease-out hover:text-ink"

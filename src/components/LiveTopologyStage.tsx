@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Play, RotateCcw, ShieldCheck, Zap } from "lucide-react"
+import { AlertTriangle, Check, Play, RotateCcw, Zap } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { TopologyCopy } from "../data/content"
+import { BrandMark } from "./BrandMark"
 
 type SimPhase = "nominal" | "alert" | "guarding" | "healed"
 
@@ -270,7 +271,7 @@ export function LiveTopologyStage({ copy }: { copy: TopologyCopy }) {
           >
             <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-signal" aria-hidden="true" />
+                <BrandMark className="h-[18px] w-[18px] shrink-0 text-[#0f172a] dark:text-[#f1f5f9]" />
                 <span className="text-[14px] font-bold tracking-[-0.02em] text-ink">
                   ReliaForge
                 </span>

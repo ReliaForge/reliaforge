@@ -92,3 +92,77 @@ test("language and theme switchers work without horizontal overflow on desktop a
   }))
   expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.clientWidth)
 })
+
+test("renders inline Signal Anvil SVG brand mark without invert filter across light and dark themes", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/?lang=en&theme=dark")
+
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg")
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("type", "image/svg+xml")
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/mark.png")
+  await expect(page.locator('img[src*="mark.png"]')).toHaveCount(0)
+
+  const headerMark = page.locator('header a[href="#"] svg.brand-mark')
+  const footerMark = page.locator('footer a[href="#"] svg.brand-mark')
+  const topologyMark = page.locator("#console svg.brand-mark")
+
+  for (const mark of [headerMark, footerMark, topologyMark]) {
+    await expect(mark).toBeVisible()
+    await expect(mark).toHaveAttribute("viewBox", "0 0 32 32")
+    await expect(mark.locator('rect[fill="#10b981"]')).toHaveCount(1)
+  }
+
+  const readBrandStyles = async () =>
+    page.evaluate(() => {
+      const read = (selector: string) => {
+        const svg = document.querySelector(selector)
+        if (!svg) return null
+        const rect = svg.querySelector("rect")
+        const svgStyle = getComputedStyle(svg)
+        const rectStyle = rect ? getComputedStyle(rect) : null
+        return {
+          filter: svgStyle.filter,
+          color: svgStyle.color,
+          rectFill: rectStyle?.fill ?? null,
+        }
+      }
+      return {
+        header: read('header a[href="#"] svg.brand-mark'),
+        footer: read('footer a[href="#"] svg.brand-mark'),
+      }
+    })
+
+  const darkStyles = await readBrandStyles()
+  expect(darkStyles.header).toEqual({
+    filter: "none",
+    color: "rgb(241, 245, 249)",
+    rectFill: "rgb(16, 185, 129)",
+  })
+  expect(darkStyles.footer).toEqual({
+    filter: "none",
+    color: "rgb(241, 245, 249)",
+    rectFill: "rgb(16, 185, 129)",
+  })
+
+  await page.getByTestId("theme-toggle").click()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+
+  const lightStyles = await readBrandStyles()
+  expect(lightStyles.header).toEqual({
+    filter: "none",
+    color: "rgb(15, 23, 42)",
+    rectFill: "rgb(16, 185, 129)",
+  })
+  expect(lightStyles.footer).toEqual({
+    filter: "none",
+    color: "rgb(15, 23, 42)",
+    rectFill: "rgb(16, 185, 129)",
+  })
+
+  for (const assetPath of ["/favicon.svg", "/mark.svg", "/mark.png", "/og-preview.png"]) {
+    const res = await request.get(assetPath)
+    expect(res.status()).toBe(200)
+  }
+})
