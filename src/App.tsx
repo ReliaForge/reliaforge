@@ -302,7 +302,7 @@ export function App() {
           </div>
         </section>
 
-        {/* Act 2: Deconstructed Interconnected 6-Plugin Micro-Widgets Canvas */}
+        {/* Act 2: Deconstructed Interconnected 9-Plugin Suite Micro-Widgets Canvas */}
         <section id="plugins" className="scroll-mt-20 border-b border-hairline py-20 sm:py-24">
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
             <Reveal>

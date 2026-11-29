@@ -37,11 +37,26 @@ export interface WidgetsCopy {
   restartPod: string
   syncAction: string
   obsTitle: string
+  obsHubbleStat: string
   firingState: string
   silencedState: string
   silenceBtn: string
   auditTitle: string
   justNow: string
+  dockerRunning: string
+  dockerHealthy: string
+  dockerRestarted: string
+  dockerRestartBtn: string
+  edgeTitle: string
+  edgeDnsMatch: string
+  edgeTlsExpiring: string
+  edgeProbed: string
+  edgeProbeBtn: string
+  storageTitle: string
+  storageMountOk: string
+  storageSlaSub: string
+  storageVerified: string
+  storageCheckBtn: string
 }
 
 export interface StudioCopy {
@@ -120,6 +135,41 @@ export interface SiteCopy {
 
 const CODE_TABS: CodeTab[] = [
   {
+    id: "runbook",
+    filename: "runbook.py",
+    language: "python",
+    code: `# manifest.json: "frontend": {"ui_mode": "schema"} (no Node.js build)
+import socket
+from typing import Literal
+from pydantic import BaseModel, Field
+from reliaforge.plugins.contract import BasePlugin
+from reliaforge.runbooks import RunbookContext, RunbookRegistry, create_runbook_router
+
+runbooks = RunbookRegistry(title="DNS Diagnostics")
+
+class DnsLookupParams(BaseModel):
+    hostname: str = Field(default="api.example.com", description="Hostname to resolve")
+    record_type: Literal["A", "AAAA"] = "A"
+
+@runbooks.action(
+    "dns.lookup_compare",
+    "Compare DNS Resolution",
+    risk="safe",
+    minimum_role="viewer",
+    confirm=False,
+)
+async def lookup_compare(params: DnsLookupParams, ctx: RunbookContext) -> dict[str, object]:
+    family = socket.AF_INET if params.record_type == "A" else socket.AF_INET6
+    ips = sorted({str(item[4][0]) for item in socket.getaddrinfo(params.hostname, None, family)})
+    ctx.log(f"{params.hostname} ({params.record_type}) -> {ips}")
+    return {"hostname": params.hostname, "resolved_ips": ips}
+
+class Plugin(BasePlugin):
+    def __init__(self, manifest):
+        super().__init__(manifest)
+        self.router = create_runbook_router(self, runbooks)`,
+  },
+  {
     id: "router",
     filename: "router.py",
     language: "python",
@@ -193,10 +243,14 @@ const COMPOSE_YAML = `services:
       RELIAFORGE_AUTH_MODE: proxy
       RELIAFORGE_PROXY_TRUSTED_NETWORKS: '["198.51.100.0/24"]'
       RELIAFORGE_PROXY_SHARED_SECRET: "replace-with-32-char-random-secret-here"
+      RELIAFORGE_RBAC_OPERATOR_GROUPS: '["sre-oncall"]'
+      RELIAFORGE_RBAC_ADMIN_GROUPS: '["platform-admin"]'
       RELIAFORGE_OPS_AUDIT_DB_PATH: /data/audit.sqlite3
       RELIAFORGE_PROXMOX_API_URL: https://pve.example.com:8006
+      RELIAFORGE_DOCKER_COMPOSE_API_URL: unix:///var/run/docker.sock
     volumes:
       - reliaforge-data:/data
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
 
 volumes:
   reliaforge-data:`
@@ -206,7 +260,7 @@ cd reliaforge-backend
 python -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[dev]"
 
-reliaforge-scaffold my_tool --destination ./local-plugins
+reliaforge-scaffold my_tool --ui-mode schema --destination ./local-plugins
 RELIAFORGE_PLUGIN_PATHS=./local-plugins reliaforge`
 
 export const COPY: Record<Locale, SiteCopy> = {
@@ -226,7 +280,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       title: "Self-hosted console for your infrastructure and Python ops tools.",
       tagline:
-        "Inspect Proxmox hosts, tail Kubernetes logs, sync Argo CD apps, and silence alerts in one place. Mount your own Python scripts as plugins without building another login flow or frontend.",
+        "Inspect Proxmox, Docker Compose, Kubernetes, Argo CD, Hubble eBPF flow maps, TLS/DNS probes, and backup SLAs in one EN/ZH console. Mount single-file Python runbooks with zero frontend code.",
       primaryCta: "Full console demo",
       githubCta: "GitHub",
       pullCommand: "docker pull ghcr.io/reliaforge/reliaforge:latest",
@@ -246,19 +300,19 @@ export const COPY: Record<Locale, SiteCopy> = {
     guardrails: [
       {
         title: "Zero browser secrets",
-        body: "Proxmox tokens, kubeconfigs, and Argo CD keys stay strictly on the server.",
+        body: "Proxmox tokens, kubeconfigs, Docker sockets, and Argo CD keys stay on the server.",
       },
       {
-        title: "Scoped write allowlists",
-        body: "Run read-only, or restrict writes to explicit VMIDs and Kubernetes namespaces.",
+        title: "3-tier proxy RBAC & allowlists",
+        body: "Map proxy group headers to viewer, operator, or admin roles, and restrict writes to allowlisted VMIDs, Compose stacks, and namespaces.",
       },
       {
-        title: "Shared SQLite audit",
-        body: "Every restart, LXC shell, sync, and alert silence logs who ran what.",
+        title: "Shared SQLite audit & webhooks",
+        body: "Every restart, shell session, sync, runbook run, and silence records to SQLite and notifies Slack, Feishu, Discord, Telegram, or JSON webhooks.",
       },
     ],
     suite: {
-      heading: "Six built-in plugins. Tap any widget to try.",
+      heading: "Nine built-in plugins. Tap any widget to try.",
       repoLabel: "reliaforge-plugins on GitHub",
       widgets: {
         pauseLogs: "Pause",
@@ -266,17 +320,32 @@ export const COPY: Record<Locale, SiteCopy> = {
         restartPod: "Restart",
         syncAction: "Sync",
         obsTitle: "Observability",
+        obsHubbleStat: "424 fwd · 1 drop",
         firingState: "Alertmanager · firing",
         silencedState: "Silenced for 2h",
         silenceBtn: "Silence 2h",
         auditTitle: "Operations Audit",
         justNow: "now",
+        dockerRunning: "2/2 running",
+        dockerHealthy: "3/3 healthy",
+        dockerRestarted: "2/2 restarted",
+        dockerRestartBtn: "Restart",
+        edgeTitle: "Edge Health",
+        edgeDnsMatch: "DNS match",
+        edgeTlsExpiring: "TLS cert expires in 14d",
+        edgeProbed: "Probed",
+        edgeProbeBtn: "Probe now",
+        storageTitle: "Storage & Backup",
+        storageMountOk: "mounted · sentinel OK",
+        storageSlaSub: "PVE SMART + vzdump SLA · OK",
+        storageVerified: "SLA verified",
+        storageCheckBtn: "Check SLA",
       },
     },
     byo: {
       heading: "Bring your existing Python scripts.",
       lead:
-        "Wrap a FastAPI router as a plugin and get proxy auth, @reliaforge/plugin-sdk tables, and shared SQLite audit out of the box.",
+        "Decorate async Pydantic v2 handlers with @runbooks.action (ui_mode: \"schema\") for auto-rendered forms, 2-step confirmation, and live SSE logs without Node.js—or mount a custom @reliaforge/plugin-sdk ESM workspace.",
       docsCta: "Plugin development guide",
       tabs: CODE_TABS,
       studio: {
@@ -295,7 +364,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       lead:
         "Pull the prebuilt GHCR image and run it with Docker Compose behind your reverse proxy.",
       archProxyTitle: "Your Auth Proxy",
-      archContainerSub: "FastAPI + React console + 6 official plugins",
+      archContainerSub: "FastAPI + React console + 9 official plugins",
       archTargetsTitle: "Upstreams & SQLite",
       specs: [
         { label: "Image", value: "ghcr.io/reliaforge/reliaforge:latest" },
@@ -311,7 +380,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     closing: {
-      heading: "Want to see the full sidebar console?",
+      heading: "Browse all nine official plugins in the Light/Dark, EN/ZH console demo.",
       cta: "Open full console demo",
     },
     footer: {
@@ -341,7 +410,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     hero: {
       title: "自托管的基础设施与运维工具台。",
       tagline:
-        "在同一个网页里看 Proxmox、查 K8s 日志、同步 Argo CD、静默告警；手头现成的 Python 运维脚本也能直接挂进来跑，不用再单写登录和前端。",
+        "在一个支持中英文与浅色/深色模式的控制台查看 Proxmox、Docker Compose、Kubernetes、Argo CD、Hubble eBPF 服务链路、TLS/DNS 探测与备份 SLA；挂载单文件 Python Runbook 即可自动生成界面，无需编写前端代码。",
       primaryCta: "全屏控制台演示",
       githubCta: "GitHub",
       pullCommand: "docker pull ghcr.io/reliaforge/reliaforge:latest",
@@ -361,19 +430,19 @@ export const COPY: Record<Locale, SiteCopy> = {
     guardrails: [
       {
         title: "浏览器零密钥",
-        body: "Proxmox Token、Kubeconfig 与 Argo CD 密钥只留在后端进程。",
+        body: "Proxmox Token、Kubeconfig、Docker 套接字与 Argo CD 密钥只留在服务端。",
       },
       {
-        title: "写操作走白名单",
-        body: "默认只读，也可仅对指定 VMID 与 K8s 命名空间放开写权限。",
+        title: "三级代理 RBAC 与白名单",
+        body: "通过代理组头映射 viewer、operator 与 admin 角色，并将写操作限定在指定 VMID、Compose 栈与命名空间白名单内。",
       },
       {
-        title: "共享 SQLite 审计",
-        body: "重启、打开 LXC 终端、GitOps 同步与告警静默全部落盘可查。",
+        title: "共享 SQLite 审计与 Webhook",
+        body: "重启、终端会话、GitOps 同步、Runbook 执行与告警静默全部写入 SQLite，并向 Slack、飞书、Discord、Telegram 或 JSON Webhook 推送。",
       },
     ],
     suite: {
-      heading: "内置六个官方插件，直接点卡片就能试。",
+      heading: "内置九个官方插件，直接点卡片就能试。",
       repoLabel: "reliaforge-plugins 源码",
       widgets: {
         pauseLogs: "暂停",
@@ -381,17 +450,32 @@ export const COPY: Record<Locale, SiteCopy> = {
         restartPod: "重启",
         syncAction: "同步",
         obsTitle: "可观测性",
+        obsHubbleStat: "424 放行 · 1 丢包",
         firingState: "Alertmanager · 触发中",
         silencedState: "已静默 2 小时",
         silenceBtn: "静默 2h",
         auditTitle: "操作审计流",
         justNow: "刚刚",
+        dockerRunning: "2/2 运行中",
+        dockerHealthy: "3/3 健康",
+        dockerRestarted: "2/2 已重启",
+        dockerRestartBtn: "重启",
+        edgeTitle: "边缘健康",
+        edgeDnsMatch: "DNS 匹配",
+        edgeTlsExpiring: "TLS 证书剩余 14 天",
+        edgeProbed: "已探测",
+        edgeProbeBtn: "立即探测",
+        storageTitle: "存储与备份",
+        storageMountOk: "已挂载 · 哨兵正常",
+        storageSlaSub: "PVE SMART + vzdump SLA · 正常",
+        storageVerified: "SLA 已校验",
+        storageCheckBtn: "检查 SLA",
       },
     },
     byo: {
-      heading: "手头的 Python 脚本，加个路由就能挂进来。",
+      heading: "手头的 Python 脚本，直接挂进控制台。",
       lead:
-        "把 FastAPI 路由包成插件，直接复用反向代理认证、@reliaforge/plugin-sdk 表格原语与共享审计库。",
+        "设置 ui_mode: \"schema\" 后，用 @runbooks.action 与 Pydantic v2 装饰异步函数即可自动渲染表单、两步确认与实时 SSE 日志（无需 Node.js）；也可接入自定义 @reliaforge/plugin-sdk ESM 工作区。",
       docsCta: "插件开发指南",
       tabs: CODE_TABS,
       studio: {
@@ -409,7 +493,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       heading: "单容器运行，不绑外部数据库。",
       lead: "直接拉取 GHCR 预构建镜像，用一份 compose.yaml 挂在现有反向代理后面即可上线。",
       archProxyTitle: "认证反向代理",
-      archContainerSub: "单进程承载 React 前端 + FastAPI + 六个插件",
+      archContainerSub: "单进程承载 React 前端 + FastAPI + 九个官方插件",
       archTargetsTitle: "上游集群与本地审计",
       specs: [
         { label: "官方镜像", value: "ghcr.io/reliaforge/reliaforge:latest" },
@@ -425,7 +509,7 @@ export const COPY: Record<Locale, SiteCopy> = {
       ],
     },
     closing: {
-      heading: "想看带完整侧边栏的 1:1 控制台？",
+      heading: "在支持中英文与浅色/深色模式的在线演示中浏览全部九个插件。",
       cta: "打开全屏在线演示",
     },
     footer: {

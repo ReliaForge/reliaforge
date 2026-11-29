@@ -30,13 +30,31 @@ test("English landing page simulates live topology recovery, interconnected micr
   await page.getByTestId("theme-toggle").click()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
 
-  // Tap interconnected Argo CD sync & Alert silence micro-widgets -> verify shared ops_audit counter increments
+  // Tap interconnected Argo CD, Observability, Docker Compose, Edge Health, and Storage micro-widgets
+  await expect(
+    page.getByRole("heading", { name: "Nine built-in plugins. Tap any widget to try." }),
+  ).toBeVisible()
+  await expect(page.getByText("Hubble eBPF · Prom · Loki")).toBeVisible()
+  await expect(page.getByText("PVE SMART + vzdump SLA · OK")).toBeVisible()
   await page.getByTestId("widget-argo-sync").click()
   await expect(page.getByText("#4822").first()).toBeVisible()
   await page.getByTestId("widget-alert-silence").click()
   await expect(page.getByText("#4823")).toBeVisible()
+  await page.getByTestId("widget-docker-restart").click()
+  await expect(page.getByText("#4824")).toBeVisible()
+  await expect(page.getByText("docker.restart")).toBeVisible()
+  await page.getByTestId("widget-edge-probe").click()
+  await expect(page.getByText("#4825")).toBeVisible()
+  await expect(page.getByText("edge_health.probe_now")).toBeVisible()
+  await page.getByTestId("widget-storage-check").click()
+  await expect(page.getByText("#4826")).toBeVisible()
+  await expect(page.getByText("storage.check_now")).toBeVisible()
 
-  // Interact with live Python Plugin Studio
+  // Interact with live Python Plugin Studio (runbook.py + workspace.tsx)
+  await page.getByRole("tab", { name: "runbook.py" }).click()
+  await expect(page.getByText(/RunbookRegistry/).first()).toBeVisible()
+  await expect(page.getByText(/@runbooks\.action/).first()).toBeVisible()
+  await expect(page.getByText(/dns\.lookup_compare/).first()).toBeVisible()
   await page.getByRole("tab", { name: "workspace.tsx" }).click()
   await expect(page.getByText(/DataTable/).first()).toBeVisible()
   await page.getByRole("button", { name: "Verify" }).first().click()

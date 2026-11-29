@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 export type SnippetLanguage = "python" | "json" | "tsx" | "bash" | "yaml"
 
 const KEYWORDS: Record<SnippetLanguage, Set<string>> = {
-  python: new Set(["from", "import", "async", "def", "if", "not", "raise", "return", "dict", "str", "True", "False", "None"]),
+  python: new Set(["from", "import", "async", "def", "class", "if", "not", "raise", "return", "dict", "str", "bool", "object", "True", "False", "None"]),
   json: new Set(["true", "false", "null"]),
   tsx: new Set(["import", "from", "export", "default", "function", "const", "return", "null"]),
   bash: new Set(["git", "clone", "cd", "docker", "compose", "pull", "up", "python", "source", "reliaforge-scaffold", "reliaforge"]),

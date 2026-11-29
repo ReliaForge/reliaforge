@@ -337,7 +337,7 @@ export function LiveTopologyStage({ copy }: { copy: TopologyCopy }) {
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 font-mono text-[12px] text-muted">
                 <span>rev 8f4c2a1</span>
                 <span className={isAlert ? "text-amber-500" : "text-muted"}>
-                  {isAlert ? "PodCrashLooping" : "Prom · Loki · 0 alerts"}
+                  {isAlert ? "PodCrashLooping" : "Hubble · Prom · 0 alerts"}
                 </span>
               </div>
             </div>

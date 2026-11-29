@@ -27,7 +27,7 @@ export function DeployStage({
         </div>
 
         <div className="hidden flex-col items-center gap-0.5 text-signal md:flex" aria-hidden="true">
-          <span className="font-mono text-[11px] text-subtle">X-ReliaForge-Identity</span>
+          <span className="font-mono text-[11px] text-subtle">Identity + Groups</span>
           <ArrowRight className="h-4 w-4 text-signal" />
         </div>
 
@@ -49,7 +49,7 @@ export function DeployStage({
         <div className="rounded-[8px] border border-hairline bg-obsidian px-4 py-3">
           <div className="text-[14px] font-semibold text-ink">{deploy.archTargetsTitle}</div>
           <div className="mt-1 font-mono text-[12px] text-subtle">
-            PVE · K8s · Argo CD · /data/audit.sqlite3
+            PVE · Docker · K8s · Edge · SQLite
           </div>
         </div>
       </div>

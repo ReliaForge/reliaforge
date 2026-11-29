@@ -1,4 +1,4 @@
-import { Check, Pause, Play, RefreshCw, Terminal, VolumeX } from "lucide-react"
+import { Activity, Check, HardDrive, Pause, Play, RefreshCw, Terminal, VolumeX } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { WidgetsCopy } from "../data/content"
 
@@ -28,6 +28,8 @@ const K8S_LOG_POOL = [
   { level: "WARN", msg: "retry_queue depth=2 backoff_ms=120" },
   { level: "INFO", msg: "POST /v1/refunds status=200 duration_ms=8.2" },
 ]
+
+const EDGE_LATENCIES_MS = [18, 12, 15, 11] as const
 
 function SparkCurve({ values }: { values: readonly number[] }) {
   const w = 220
@@ -63,6 +65,9 @@ export function DeconstructedWidgets({ copy }: { copy: WidgetsCopy }) {
   const [logLines, setLogLines] = useState(() => K8S_LOG_POOL.slice(0, 4))
   const [argoSynced, setArgoSynced] = useState(false)
   const [alertSilenced, setAlertSilenced] = useState(false)
+  const [dockerRestarts, setDockerRestarts] = useState(0)
+  const [edgeProbeIdx, setEdgeProbeIdx] = useState(0)
+  const [storageChecks, setStorageChecks] = useState(0)
   const [auditSeq, setAuditSeq] = useState(4821)
   const [audits, setAudits] = useState<AuditItem[]>([
     { id: 4821, action: "k8s.rollout_restart", target: "payments/payments-api", age: "2m" },
@@ -128,6 +133,23 @@ export function DeconstructedWidgets({ copy }: { copy: WidgetsCopy }) {
       "NodeDiskMaintenance",
     )
   }
+
+  const handleDockerRestart = () => {
+    setDockerRestarts((c) => c + 1)
+    appendAudit("docker.restart", "media-stack")
+  }
+
+  const handleEdgeProbe = () => {
+    setEdgeProbeIdx((i) => i + 1)
+    appendAudit("edge_health.probe_now", "api.example.com")
+  }
+
+  const handleStorageCheck = () => {
+    setStorageChecks((c) => c + 1)
+    appendAudit("storage.check_now", "vzdump")
+  }
+
+  const edgeLatencyMs = EDGE_LATENCIES_MS[edgeProbeIdx % EDGE_LATENCIES_MS.length]
 
   return (
     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12">
@@ -298,9 +320,9 @@ export function DeconstructedWidgets({ copy }: { copy: WidgetsCopy }) {
           </div>
 
           <div className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2 font-mono text-[12px]">
-              <span className="text-muted">Prometheus · Loki</span>
-              <span className="text-signal">P95 14.2ms</span>
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2 font-mono text-[12px]">
+              <span className="truncate text-muted">Hubble eBPF · Prom · Loki</span>
+              <span className="shrink-0 text-signal">{copy.obsHubbleStat}</span>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2.5">
@@ -358,6 +380,159 @@ export function DeconstructedWidgets({ copy }: { copy: WidgetsCopy }) {
                 <span className="shrink-0 text-[11px] text-subtle">{item.age}</span>
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 6. Docker Compose Micro-Widget (Span 4) */}
+      <div className="min-w-0 flex flex-col justify-between rounded-[12px] border border-hairline bg-panel p-5 shadow-[var(--frame-shadow)] lg:col-span-4">
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold text-ink">Docker Compose</span>
+            <span className="font-mono text-[12px] text-subtle">docker_compose</span>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2 font-mono text-[12px]">
+              <span className="truncate text-ink">edge-proxy</span>
+              <span className="shrink-0 text-signal">{copy.dockerHealthy}</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate font-mono text-[12px] font-medium text-ink">
+                  media-stack
+                </div>
+                <div
+                  className={`font-mono text-[11px] ${
+                    dockerRestarts > 0 ? "text-signal" : "text-muted"
+                  }`}
+                >
+                  {dockerRestarts > 0
+                    ? `${copy.dockerRestarted} · ${copy.justNow}`
+                    : copy.dockerRunning}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="widget-docker-restart"
+                onClick={handleDockerRestart}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ${
+                  dockerRestarts > 0
+                    ? "border-signal/50 bg-signal/10 text-signal"
+                    : "border-hairline bg-panel text-ink hover:border-signal/60 hover:text-signal"
+                }`}
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>{copy.dockerRestartBtn}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 7. Edge Health Micro-Widget (Span 4) */}
+      <div className="min-w-0 flex flex-col justify-between rounded-[12px] border border-hairline bg-panel p-5 shadow-[var(--frame-shadow)] lg:col-span-4">
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold text-ink">{copy.edgeTitle}</span>
+            <span className="font-mono text-[12px] text-subtle">edge_health</span>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2 font-mono text-[12px]">
+              <span className="min-w-0 truncate text-ink">api.example.com</span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="rounded border border-signal/35 bg-signal/10 px-1.5 py-0.5 text-[11px] text-signal">
+                  {copy.edgeDnsMatch}
+                </span>
+                <span className="text-signal">{edgeLatencyMs}ms</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2.5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 font-mono text-[12px]">
+                  <span className="inline-flex truncate items-center rounded border border-amber-500/45 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                    api.example.com · 14d
+                  </span>
+                </div>
+                <div
+                  className={`mt-1 truncate font-mono text-[11px] ${
+                    edgeProbeIdx > 0 ? "text-signal" : "text-muted"
+                  }`}
+                >
+                  {edgeProbeIdx > 0
+                    ? `${copy.edgeProbed} · ${edgeLatencyMs}ms`
+                    : copy.edgeTlsExpiring}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="widget-edge-probe"
+                onClick={handleEdgeProbe}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ${
+                  edgeProbeIdx > 0
+                    ? "border-signal/50 bg-signal/10 text-signal"
+                    : "border-hairline bg-panel text-ink hover:border-signal/60 hover:text-signal"
+                }`}
+              >
+                <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.edgeProbeBtn}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 8. Storage & Backup Micro-Widget (Span 4) */}
+      <div className="min-w-0 flex flex-col justify-between rounded-[12px] border border-hairline bg-panel p-5 shadow-[var(--frame-shadow)] lg:col-span-4">
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold text-ink">{copy.storageTitle}</span>
+            <span className="font-mono text-[12px] text-subtle">storage_backup</span>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2 font-mono text-[12px]">
+              <span className="min-w-0 truncate text-muted">
+                NFS · <span className="text-signal">{copy.storageMountOk}</span>
+              </span>
+              <span className="shrink-0 text-ink">PVE ZFS 42%</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-[8px] border border-hairline bg-obsidian/55 px-3 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate font-mono text-[12px] font-medium text-ink">
+                  vzdump · 4.2h / 48h
+                </div>
+                <div
+                  className={`truncate font-mono text-[11px] ${
+                    storageChecks > 0 ? "text-signal" : "text-muted"
+                  }`}
+                >
+                  {storageChecks > 0
+                    ? `${copy.storageVerified} · ${copy.justNow}`
+                    : copy.storageSlaSub}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="widget-storage-check"
+                onClick={handleStorageCheck}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ${
+                  storageChecks > 0
+                    ? "border-signal/50 bg-signal/10 text-signal"
+                    : "border-hairline bg-panel text-ink hover:border-signal/60 hover:text-signal"
+                }`}
+              >
+                <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.storageCheckBtn}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
